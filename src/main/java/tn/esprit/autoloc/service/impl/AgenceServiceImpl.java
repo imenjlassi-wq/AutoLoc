@@ -84,4 +84,28 @@ public class AgenceServiceImpl implements IAgenceService {
 
         agenceRepository.deleteById(id);
     }
+
+    @Override
+    public List<AgenceDTO> findByVille(String ville) {
+        return agenceRepository.findByVille(ville)
+                .stream()
+                .map(agenceMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    public List<AgenceDTO> findByNomContaining(String nom) {
+        return agenceRepository.findByNomContaining(nom)
+                .stream()
+                .map(agenceMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    public List<AgenceDTO> findByVilleContaining(String ville) {
+        return agenceRepository.findByVilleContaining(ville)
+                .stream()
+                .map(agenceMapper::toDto)
+                .toList();
+    }
 }

@@ -11,7 +11,7 @@ import tn.esprit.autoloc.repository.IClientRepository;
 import tn.esprit.autoloc.service.IClientService;
 import tn.esprit.autoloc.web.dto.ClientDTO;
 import tn.esprit.autoloc.web.mapper.ClientMapper;
-
+import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class ClientServiceImpl implements IClientService {
@@ -79,4 +79,30 @@ public class ClientServiceImpl implements IClientService {
 
         clientRepository.deleteById(id);
     }
+
+    @Override
+    public Optional<ClientDTO> findByEmail(String email) {
+        return clientRepository.findByEmail(email)
+                .map(clientMapper::toDto);
+    }
+
+    @Override
+    public Optional<ClientDTO> findByNumPermis(String numPermis) {
+        return clientRepository.findByNumPermis(numPermis)
+                .map(clientMapper::toDto);
+    }
+
+    @Override
+    public List<ClientDTO> findByNomContaining(String nom) {
+        return clientRepository.findByNomContaining(nom)
+                .stream()
+                .map(clientMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    public boolean existsByEmail(String email) {
+        return clientRepository.existsByEmail(email);
+    }
+
 }

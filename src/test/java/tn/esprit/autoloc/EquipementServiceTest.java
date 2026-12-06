@@ -5,8 +5,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
-import tn.esprit.autoloc.domain.Equipement;
 import tn.esprit.autoloc.service.IEquipementService;
+import tn.esprit.autoloc.web.dto.EquipementDTO;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -20,10 +20,10 @@ class EquipementServiceTest {
     void testCreateFindAllFindByIdAndDelete() {
 
         // 1. CREATE : créer un équipement
-        Equipement equipement = new Equipement();
+        EquipementDTO equipement = new EquipementDTO();
         equipement.setLibelle("Climatisation");
 
-        Equipement equipementCree = equipementService.create(equipement);
+        EquipementDTO equipementCree = equipementService.create(equipement);
 
         assertNotNull(equipementCree.getId());
         assertEquals("Climatisation", equipementCree.getLibelle());
@@ -35,7 +35,7 @@ class EquipementServiceTest {
         System.out.println("Libellé : " + equipementCree.getLibelle());
 
         // 2. FIND BY ID : rechercher l'équipement
-        Equipement equipementTrouve = equipementService.findById(id);
+        EquipementDTO equipementTrouve = equipementService.findById(id);
 
         assertNotNull(equipementTrouve);
         assertEquals(id, equipementTrouve.getId());

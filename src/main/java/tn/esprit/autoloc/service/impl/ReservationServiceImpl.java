@@ -1,11 +1,10 @@
 
 package tn.esprit.autoloc.service.impl;
-
-import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.math.BigDecimal;
 
+import org.springframework.data.domain.Pageable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -25,6 +24,7 @@ import tn.esprit.autoloc.repository.IReservationRepository;
 import tn.esprit.autoloc.service.IReservationService;
 import tn.esprit.autoloc.web.dto.ReservationRequestDTO;
 import tn.esprit.autoloc.web.dto.ReservationResponseDTO;
+import tn.esprit.autoloc.web.dto.TopClientDTO;
 import tn.esprit.autoloc.web.mapper.ReservationMapper;
 
 @Service
@@ -187,4 +187,81 @@ public class ReservationServiceImpl implements IReservationService {
 
         return reservation;
     }
+
+    // Exercice 3 — Recherche de réservations
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReservationResponseDTO> findByClientId(Long idClient) {
+        return reservationRepository.findByClient_Id(idClient)
+                .stream()
+                .map(reservationMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReservationResponseDTO> findByVehiculeIdAndStatutNot(
+            Long vehiculeId, StatutReservation statut) {
+        return reservationRepository
+                .findByVehicule_IdVehiculeAndStatutNot(vehiculeId, statut)
+                .stream()
+                .map(reservationMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReservationResponseDTO> findByStatut(StatutReservation statut) {
+        return reservationRepository.findByStatut(statut)
+                .stream()
+                .map(reservationMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReservationResponseDTO> findByDateDebutBetween(
+            LocalDate debut, LocalDate fin) {
+        return reservationRepository.findByDateDebutBetween(debut, fin)
+                .stream()
+                .map(reservationMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReservationResponseDTO> findByDateFinAfter(LocalDate date) {
+        return reservationRepository.findByDateFinAfter(date)
+                .stream()
+                .map(reservationMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReservationResponseDTO> findByStatutAndAgenceId(
+            StatutReservation statut, Long agenceId) {
+        return reservationRepository
+                .findByStatutAndVehicule_Agence_Id(statut, agenceId)
+                .stream()
+                .map(reservationMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsByVehiculeIdAndStatut(
+            Long vehiculeId, StatutReservation statut) {
+        return reservationRepository
+                .existsByVehicule_IdVehiculeAndStatut(vehiculeId, statut);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TopClientDTO> topClients(Pageable pageable) {
+        return reservationRepository.topClients(pageable);
+    }
+
+
 }

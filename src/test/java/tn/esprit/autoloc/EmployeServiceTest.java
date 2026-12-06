@@ -6,10 +6,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import tn.esprit.autoloc.domain.Agence;
-import tn.esprit.autoloc.domain.Employe;
 import tn.esprit.autoloc.domain.enums.RoleEmploye;
 import tn.esprit.autoloc.repository.IAgenceRepository;
 import tn.esprit.autoloc.service.IEmployeService;
+import tn.esprit.autoloc.web.dto.EmployeDTO;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -37,20 +37,21 @@ class EmployeServiceTest {
 
         System.out.println("ID agence : " + agenceId);
 
-        // 2. CREATE : créer un employé associé à cette agence
-        Employe employe = new Employe();
-        employe.setNom("Jlassi");
-        employe.setPrenom("Imen");
-        employe.setRole(RoleEmploye.values()[0]);
-        employe.setAgence(agence);
+        // 2. CREATE : créer un employé
+        EmployeDTO employeDTO = new EmployeDTO();
 
-        Employe employeCree = employeService.create(employe);
+        employeDTO.setNom("Jlassi");
+        employeDTO.setPrenom("Imen");
+        employeDTO.setRole(String.valueOf(RoleEmploye.values()[0]));
+        employeDTO.setAgenceId(agenceId);
 
+        EmployeDTO employeCree = employeService.create(employeDTO);
+
+        assertNotNull(employeCree);
         assertNotNull(employeCree.getId());
         assertEquals("Jlassi", employeCree.getNom());
         assertEquals("Imen", employeCree.getPrenom());
-        assertNotNull(employeCree.getAgence());
-        assertEquals(agenceId, employeCree.getAgence().getId());
+        assertEquals(agenceId, employeCree.getAgenceId());
 
         Long employeId = employeCree.getId();
 
@@ -58,17 +59,17 @@ class EmployeServiceTest {
         System.out.println("ID employé : " + employeId);
         System.out.println("Nom : " + employeCree.getNom());
         System.out.println("Prénom : " + employeCree.getPrenom());
-        System.out.println("ID agence associé : "
-                + employeCree.getAgence().getId());
+        System.out.println("Rôle : " + employeCree.getRole());
+        System.out.println("ID agence : " + employeCree.getAgenceId());
 
         // 3. FIND BY ID
-        Employe employeTrouve = employeService.findById(employeId);
+        EmployeDTO employeTrouve = employeService.findById(employeId);
 
         assertNotNull(employeTrouve);
         assertEquals(employeId, employeTrouve.getId());
         assertEquals("Jlassi", employeTrouve.getNom());
         assertEquals("Imen", employeTrouve.getPrenom());
-        assertEquals(agenceId, employeTrouve.getAgence().getId());
+        assertEquals(agenceId, employeTrouve.getAgenceId());
 
         System.out.println("FIND BY ID : "
                 + employeTrouve.getNom() + " "
@@ -77,18 +78,20 @@ class EmployeServiceTest {
         // 4. FIND ALL
         var employes = employeService.findAll();
 
+        assertNotNull(employes);
+
         assertTrue(employes.stream()
                 .anyMatch(e -> e.getId().equals(employeId)));
 
         System.out.println("FIND ALL : "
                 + employes.size() + " employé(s)");
-/*
+
         // 5. DELETE
         employeService.deleteById(employeId);
 
         assertFalse(employeService.findAll().stream()
                 .anyMatch(e -> e.getId().equals(employeId)));
 
-        System.out.println("DELETE : Employé supprimé");*/
+        System.out.println("DELETE : Employé supprimé");
     }
 }

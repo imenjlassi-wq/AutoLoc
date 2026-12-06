@@ -1,6 +1,7 @@
 
 package tn.esprit.autoloc.service.impl;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import lombok.RequiredArgsConstructor;
@@ -107,4 +108,24 @@ public class PaiementServiceImpl implements IPaiementService {
 
         paiementRepository.deleteById(id);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PaiementDTO> findByContratId(Long contratId) {
+        return paiementRepository.findByContrat_Id(contratId)
+                .stream()
+                .map(paiementMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PaiementDTO> findByDatePaiementBetween(
+            LocalDate debut, LocalDate fin) {
+        return paiementRepository.findByDatePaiementBetween(debut, fin)
+                .stream()
+                .map(paiementMapper::toDto)
+                .toList();
+    }
+
 }

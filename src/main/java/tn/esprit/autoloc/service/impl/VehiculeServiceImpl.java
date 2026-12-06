@@ -1,11 +1,14 @@
 package tn.esprit.autoloc.service.impl;
-
+import java.time.LocalDate;
 import java.util.List;
-
+import java.math.BigDecimal;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import tn.esprit.autoloc.domain.enums.StatutVehicule;
+import tn.esprit.autoloc.domain.enums.CategorieVehicule;
 import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.domain.Vehicule;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
@@ -17,14 +20,17 @@ import tn.esprit.autoloc.web.mapper.VehiculeMapper;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class VehiculeServiceImpl implements IVehiculeService {
+
+    private static final String AGENCE = "Agence";
+    private static final String VEHICULE = "Vehicule";
 
     private final IVehiculeRepository vehiculeRepository;
     private final IAgenceRepository agenceRepository;
     private final VehiculeMapper vehiculeMapper;
 
     @Override
-    @Transactional
     public VehiculeDTO create(VehiculeDTO dto) {
 
         if (dto.getId() != null) {
@@ -37,7 +43,8 @@ public class VehiculeServiceImpl implements IVehiculeService {
         if (dto.getAgenceId() != null) {
             Agence agence = agenceRepository.findById(dto.getAgenceId())
                     .orElseThrow(() ->
-                            new ResourceNotFoundException("Agence", dto.getAgenceId()));
+                            new ResourceNotFoundException(AGENCE, dto.getAgenceId()));
+
             vehicule.setAgence(agence);
         }
 
@@ -52,7 +59,7 @@ public class VehiculeServiceImpl implements IVehiculeService {
 
         Vehicule vehicule = vehiculeRepository.findById(id)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Vehicule", id));
+                        new ResourceNotFoundException(VEHICULE, id));
 
         return vehiculeMapper.toDto(vehicule);
     }
@@ -68,19 +75,18 @@ public class VehiculeServiceImpl implements IVehiculeService {
     }
 
     @Override
-    @Transactional
     public VehiculeDTO update(Long id, VehiculeDTO dto) {
 
         Vehicule existant = vehiculeRepository.findById(id)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Vehicule", id));
+                        new ResourceNotFoundException(VEHICULE, id));
 
         existant.setImmatriculation(dto.getImmatriculation());
         existant.setMarque(dto.getMarque());
         existant.setModele(dto.getModele());
 
-        // Conversion String vers les enums via MapStruct
         Vehicule donnees = vehiculeMapper.toEntity(dto);
+
         existant.setCategorie(donnees.getCategorie());
         existant.setTarifJournalier(dto.getTarifJournalier());
         existant.setStatut(donnees.getStatut());
@@ -88,14 +94,12 @@ public class VehiculeServiceImpl implements IVehiculeService {
         if (dto.getAgenceId() != null) {
             Agence agence = agenceRepository.findById(dto.getAgenceId())
                     .orElseThrow(() ->
-                            new ResourceNotFoundException("Agence", dto.getAgenceId()));
+                            new ResourceNotFoundException(AGENCE, dto.getAgenceId()));
+
             existant.setAgence(agence);
         } else {
             existant.setAgence(null);
         }
-
-        // Les équipements existants sont conservés :
-        // ils ne font pas partie de VehiculeDTO.
 
         Vehicule updated = vehiculeRepository.save(existant);
 
@@ -103,41 +107,37 @@ public class VehiculeServiceImpl implements IVehiculeService {
     }
 
     @Override
-    @Transactional
     public void deleteById(Long id) {
 
         if (!vehiculeRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Vehicule", id);
+            throw new ResourceNotFoundException(VEHICULE, id);
         }
 
         vehiculeRepository.deleteById(id);
     }
 
-    // Affecter un véhicule à une agence
     @Override
-    @Transactional
     public void affecterVehiculeAAgence(Long vehiculeId, Long agenceId) {
 
         Vehicule vehicule = vehiculeRepository.findById(vehiculeId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Vehicule", vehiculeId));
+                        new ResourceNotFoundException(VEHICULE, vehiculeId));
 
         Agence agence = agenceRepository.findById(agenceId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Agence", agenceId));
+                        new ResourceNotFoundException(AGENCE, agenceId));
 
         vehicule.setAgence(agence);
-        vehiculeRepository.save(vehicule);
+
+        vehiculeRepository.saveAndFlush(vehicule);
     }
 
-    // Désaffecter un véhicule de son agence
     @Override
-    @Transactional
     public void desaffecterVehiculeDeAgence(Long vehiculeId) {
 
         Vehicule vehicule = vehiculeRepository.findById(vehiculeId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Vehicule", vehiculeId));
+                        new ResourceNotFoundException(VEHICULE, vehiculeId));
 
         if (vehicule.getAgence() == null) {
             throw new IllegalStateException(
@@ -145,6 +145,117 @@ public class VehiculeServiceImpl implements IVehiculeService {
         }
 
         vehicule.setAgence(null);
-        vehiculeRepository.save(vehicule);
+
+        vehiculeRepository.saveAndFlush(vehicule);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VehiculeDTO> findByAgenceVille(String ville) {
+        return vehiculeRepository.findByAgence_Ville(ville)
+                .stream()
+                .map(vehiculeMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VehiculeDTO> findByStatutAndAgenceId(
+            StatutVehicule statut, Long agenceId) {
+        return vehiculeRepository
+                .findByStatutAndAgence_Id(statut, agenceId)
+                .stream()
+                .map(vehiculeMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<VehiculeDTO> findByStatut(
+            StatutVehicule statut, Pageable pageable) {
+        return vehiculeRepository.findByStatut(statut, pageable)
+                .map(vehiculeMapper::toDto);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VehiculeDTO> findByAgenceVilleAndCategorie(
+            String ville, CategorieVehicule categorie) {
+        return vehiculeRepository
+                .findByAgence_VilleAndCategorie(ville, categorie)
+                .stream()
+                .map(vehiculeMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsByIdVehiculeAndStatut(
+            Long vehiculeId, StatutVehicule statut) {
+        return vehiculeRepository
+                .existsByIdVehiculeAndStatut(vehiculeId, statut);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countByStatut(StatutVehicule statut) {
+        return vehiculeRepository.countByStatut(statut);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VehiculeDTO> findByTarifJournalierLessThan(
+            BigDecimal tarif) {
+        return vehiculeRepository
+                .findByTarifJournalierLessThan(tarif)
+                .stream()
+                .map(vehiculeMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VehiculeDTO> findByTarifJournalierGreaterThan(
+            BigDecimal tarif) {
+        return vehiculeRepository
+                .findByTarifJournalierGreaterThan(tarif)
+                .stream()
+                .map(vehiculeMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VehiculeDTO> findAllByOrderByTarifJournalierAsc() {
+        return vehiculeRepository
+                .findAllByOrderByTarifJournalierAsc()
+                .stream()
+                .map(vehiculeMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VehiculeDTO> rechercherVehiculesDisponibles(
+            String ville,
+            CategorieVehicule categorie,
+            LocalDate dateDebut,
+            LocalDate dateFin) {
+
+        return vehiculeRepository.rechercherVehiculesDisponibles(
+                        ville, categorie, dateDebut, dateFin)
+                .stream()
+                .map(vehiculeMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VehiculeDTO> trouverVehiculesAReleaser(LocalDate date) {
+
+        return vehiculeRepository.trouverVehiculesAReleaser(date)
+                .stream()
+                .map(vehiculeMapper::toDto)
+                .toList();
     }
 }

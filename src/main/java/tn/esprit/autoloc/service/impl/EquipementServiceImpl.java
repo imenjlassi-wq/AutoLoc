@@ -1,62 +1,88 @@
+
 package tn.esprit.autoloc.service.impl;
 
-
 import java.util.List;
+
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import tn.esprit.autoloc.domain.Equipement;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
 import tn.esprit.autoloc.repository.IEquipementRepository;
 import tn.esprit.autoloc.service.IEquipementService;
+import tn.esprit.autoloc.web.dto.EquipementDTO;
 
 @Service
 @RequiredArgsConstructor
 public class EquipementServiceImpl implements IEquipementService {
 
-    @Autowired
-    private IEquipementRepository equipementRepository;
+    private final IEquipementRepository equipementRepository;
 
     @Override
-    public Equipement create(Equipement equipement) {
-        if (equipement.getId() != null) {
+    public EquipementDTO create(EquipementDTO dto) {
+
+        if (dto.getId() != null) {
             throw new IllegalArgumentException(
                     "Un nouvel équipement ne doit pas avoir d'identifiant");
         }
-        return equipementRepository.save(equipement);
+
+        Equipement equipement = new Equipement();
+        equipement.setLibelle(dto.getLibelle());
+
+        Equipement saved = equipementRepository.save(equipement);
+
+        return toDTO(saved);
     }
 
     @Override
-    public Equipement findById(Long id) {
-        return equipementRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Equipement", id));
+    public EquipementDTO findById(Long id) {
+
+        Equipement equipement = equipementRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Equipement", id));
+
+        return toDTO(equipement);
     }
 
     @Override
-    public List<Equipement> findAll() {
-        return equipementRepository.findAll();
-    }
+    public List<EquipementDTO> findAll() {
 
+        return equipementRepository.findAll()
+                .stream()
+                .map(this::toDTO)
+                .toList();
+    }
 
     @Override
-    public Equipement update(Long id, Equipement equipement) {
-        // Rechercher l'équipement existant
-        Equipement existant = findById(id);
+    public EquipementDTO update(Long id, EquipementDTO dto) {
 
-        // Modifier son libellé
-        existant.setLibelle(equipement.getLibelle());
+        Equipement existant = equipementRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Equipement", id));
 
-        // Enregistrer les modifications
-        return equipementRepository.save(existant);
+        existant.setLibelle(dto.getLibelle());
+
+        Equipement updated = equipementRepository.save(existant);
+
+        return toDTO(updated);
     }
-
 
     @Override
     public void deleteById(Long id) {
+
         if (!equipementRepository.existsById(id)) {
             throw new ResourceNotFoundException("Equipement", id);
         }
+
         equipementRepository.deleteById(id);
+    }
+
+    // Conversion Entity vers DTO
+    private EquipementDTO toDTO(Equipement equipement) {
+
+        return EquipementDTO.builder()
+                .id(equipement.getId())
+                .libelle(equipement.getLibelle())
+                .build();
     }
 }

@@ -1,7 +1,10 @@
+
 package tn.esprit.autoloc.service;
 
-import tn.esprit.autoloc.web.dto.ClientDTO;
 import java.util.List;
+import java.util.Optional;
+
+import tn.esprit.autoloc.web.dto.ClientDTO;
 
 public interface IClientService {
 
@@ -14,4 +17,14 @@ public interface IClientService {
     ClientDTO update(Long id, ClientDTO dto);
 
     void deleteById(Long id);
+
+
+    Optional<ClientDTO> findByEmail(String email);
+
+    Optional<ClientDTO> findByNumPermis(String numPermis);
+
+    List<ClientDTO> findByNomContaining(String nom);
+
+    boolean existsByEmail(String email);
+
 }
